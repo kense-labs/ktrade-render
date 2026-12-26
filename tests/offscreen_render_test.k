@@ -172,5 +172,24 @@ fn main() {
     kt_render::paint_seasonality_grid(canvas, tok, 320.0, 140.0, 320.0, 160.0, sea);
     kt_render::paint_stress_test_strip(canvas, tok, 0.0, 304.0, 640.0, 52.0, stress);
     kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
-    print("ktrade-render offscreen Metal GPU & Orderflow/P2/P3/P4 Options+FA test passed!\n");
+
+    // Exercise P5 GPU Portfolio Rebalancer + Regime Attribution + Carry + On-Chain M2 painter
+    var flat_bars: kt_model::OHLCV[>..] = [];
+    for b in host.display_bars { flat_bars.push(b); }
+    for b in b_eth { flat_bars.push(b); }
+    var poffs: i64[>..] = [0, host.display_bars.len];
+    var plens: i64[>..] = [host.display_bars.len, b_eth.len];
+    var prep = kt_portfolio::PortfolioBacktestReport { .. };
+    let pcfg = kt_portfolio::PortfolioBacktestConfig { scheme: kt_portfolio::AllocScheme.RiskParityInvVol, rebal_cadence_bars: 24, .. };
+    kt_portfolio::run_portfolio_rebalance(flat_bars[..], poffs[..], plens[..], 0, 8760.0, pcfg, prep);
+    let reg = kt_analytics::analyze_market_regime(host.display_bars[..], 8760.0);
+    var rattr: kt_analytics::RegimeAttributionRow[4] = [kt_analytics::RegimeAttributionRow { .. }; 4];
+    kt_analytics::compute_regime_attribution(host.display_bars[..], an.trades[..], rattr);
+    let vcarry = kt_analytics::compute_venue_carry("BTCUSDT", ref_px, ref_px * 1.0005, ref_px * 1.0008, 0.00018, "DEMO CARRY");
+    kt_gpu::canvas_begin(canvas, 640.0, 360.0, 1.0, tok.bg);
+    kt_render::paint_portfolio_rebalancer_panel(canvas, tok, 0.0, 0.0, 640.0, 220.0, prep, kt_portfolio::scheme_name(pcfg.scheme), lbls[..], reg, rattr, vcarry, 226.4, 62.5, 114.2, "DEFILLAMA DEMO");
+    kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
+    let px5 = gfx::read_pixels(host.rt);
+    assert(px5.len == 640 * 360 * 4);
+    print("ktrade-render offscreen Metal GPU & Orderflow/P2/P3/P4/P5 test passed!\n");
 }
