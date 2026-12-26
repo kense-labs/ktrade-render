@@ -1,0 +1,6 @@
+build/
+.k/
+.k-state/
+*.o
+*.a
+.DS_Store

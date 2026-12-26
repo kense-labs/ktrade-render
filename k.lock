@@ -1,0 +1,12 @@
+KLOCK	1
+project	ktrade_render	.	0.1.0	2e2f018654fc4dae180b98d4eb58304f292785d3417141d545976a3cc4fbd57a
+git	ktrade_core	https://github.com/kense-labs/ktrade-core	0.1.0	a930aa327b24a255ff6ac831e615f4d6d2ca20dc	b8f58e376e31fee632c5bfe725fc34f6d7db900e6f3bcf4d1ab2902a470c45c0	main
+git	kense_plugin_protocol	https://github.com/kense-labs/kense-plugin-protocol	0.1.0	7151b8182657d16c3e3ab4f03ef53b7ae3f54a93	80670fbf6d8a6d3044b79d6065fd1fc92de02d266dcdc948893e4fcc0e0e5156	main
+git	gfx	https://github.com/kense-labs/k-gfx	1.0.0	273ba3f0521d2eb3294163b749e7954a71e8a33f	adeb7107be6d3a7fe2e8b98f6435be080936fab9de54ea45f72ff2a63b5543a0	main
+git	ui	https://github.com/kense-labs/k-ui	0.8.3	facf154d92726b506139a4d109bab4f38e54dbe7	06c7b08653ed56d9891fd06547e14d293410491e5d23db5e11f1e73537739484	main
+edge	0	1	run	main
+edge	0	2	run	main
+edge	0	3	run	main
+edge	0	4	run	main
+edge	2	1	run	main
+checksum	aac3109aa552074df8f08bca23758ed8416141736fe706d28d4eb58fa826482e

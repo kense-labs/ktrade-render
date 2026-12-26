@@ -1,0 +1,21 @@
+package {
+    name = "ktrade_render"
+    version = "0.1.0"
+    license = "MIT"
+    description = "Pure-K KTrade Metal/Vulkan/D3D12 offscreen GPU chart renderer and reusable EmbeddedChartHost for KChat and KStudio."
+    edition = "2026"
+}
+
+toolchain { version = ">=0.8.3" }
+
+dependencies {
+    ktrade_core           = { git = "kense-labs/ktrade-core" ref = "main" }
+    kense_plugin_protocol = { git = "kense-labs/kense-plugin-protocol" ref = "main" }
+    gfx                   = { git = "kense-labs/k-gfx" ref = "main" }
+    ui                    = { git = "kense-labs/k-ui" ref = "main" }
+}
+
+dev_dependencies {}
+
+build { entry = "ktrade_render.k" output = "build" }
+test { directory = "tests" }
