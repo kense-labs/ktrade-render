@@ -51,10 +51,11 @@ fn paint_options_gex_and_smile(
     let right_x = x + 6.0 + left_w + 6.0;
     let right_w = max(80.0, w - left_w - 18.0);
     let plot_y = y + hdr_h + 18.0;
-    let plot_h = max(36.0, h - hdr_h - 32.0);
+    let axis_h: f32 = 14.0;
+    let plot_h = max(32.0, h - hdr_h - 22.0 - axis_h);
 
     // ── Left: Dealer Net GEX Histogram ──
-    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + hdr_h + 2.0, 14.0, "DEALER NET GEX BY STRIKE (+Long Gamma / -Short Gamma)", 9.0, kt_gpu::FontWeight.SemiBold, true, tok.fg_muted);
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + hdr_h + 2.0, 14.0, "DEALER NET GEX (+Long / -Short)  [Blue=Spot  Amber=Flip]", 8.8, kt_gpu::FontWeight.SemiBold, true, tok.fg_muted, kt_gpu::TextAlign.Left, left_w - 12.0);
     var max_gex: f64 = 1.0;
     for r in surf.rows {
         let ag = abs(r.net_gex_usd);
@@ -83,6 +84,15 @@ fn paint_options_gex_and_smile(
     kt_gpu::canvas_dashed_line(c, sx_spot, plot_y, sx_spot, plot_y + plot_h, 1.2, tok.accent_bright, 3.0, 2.0);
     let sx_flip = x + 10.0 + (clamp((surf.zero_gamma_flip - min_k) / k_span, 0.0, 1.0) as f32) * (left_w - 16.0);
     kt_gpu::canvas_dashed_line(c, sx_flip, plot_y, sx_flip, plot_y + plot_h, 1.2, kt_theme::col_warning(), 2.0, 2.0);
+
+    // Strike X-axis ticks (Min / Spot / Max) under GEX chart
+    let ax_y = plot_y + plot_h + 2.0;
+    var k_lo: u8[>..] = []; kt_format::format_fixed(k_lo, min_k, 0, false, false);
+    var k_md: u8[>..] = []; k_md.append("Spot "); kt_format::format_fixed(k_md, surf.spot, 0, false, false);
+    var k_hi: u8[>..] = []; kt_format::format_fixed(k_hi, max_k, 0, false, false);
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, ax_y, axis_h, k_lo[..], 8.2, kt_gpu::FontWeight.Regular, true, tok.fg_muted);
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, ax_y, axis_h, k_md[..], 8.2, kt_gpu::FontWeight.SemiBold, true, tok.accent_bright, kt_gpu::TextAlign.Center, left_w - 16.0);
+    kt_gpu::canvas_text_vcenter(c, x + left_w - 6.0, ax_y, axis_h, k_hi[..], 8.2, kt_gpu::FontWeight.Regular, true, tok.fg_muted, kt_gpu::TextAlign.Right, 0.0);
 
     // Divider
     kt_gpu::canvas_fill_rect(c, right_x - 3.0, y + hdr_h + 4.0, 1.0, h - hdr_h - 8.0, tok.border_soft);
@@ -114,6 +124,10 @@ fn paint_options_gex_and_smile(
             prev_px = px_x; prev_py = py; has_p = true;
         }
     }
+    // Strike X-axis ticks under IV Smile chart
+    kt_gpu::canvas_text_vcenter(c, right_x + 8.0, ax_y, axis_h, k_lo[..], 8.2, kt_gpu::FontWeight.Regular, true, tok.fg_muted);
+    kt_gpu::canvas_text_vcenter(c, right_x + 8.0, ax_y, axis_h, k_md[..], 8.2, kt_gpu::FontWeight.SemiBold, true, tok.accent_bright, kt_gpu::TextAlign.Center, right_w - 16.0);
+    kt_gpu::canvas_text_vcenter(c, right_x + right_w - 8.0, ax_y, axis_h, k_hi[..], 8.2, kt_gpu::FontWeight.Regular, true, tok.fg_muted, kt_gpu::TextAlign.Right, 0.0);
 }
 
 // Paint 12-Month Calendar Seasonality Heatmap (6x2 grid with average return % and win-rate %).
@@ -238,6 +252,7 @@ fn paint_fundamentals_or_macro_panel(
         var hdr: u8[>..] = [];
         hdr.append("SEC XBRL "); hdr.append(symbol); hdr.append(" ["); hdr.append(fa_src); hdr.append("]");
         kt_gpu::canvas_text_vcenter(c, x + 8.0, y + 1.0, hdr_h, hdr[..], 9.5, kt_gpu::FontWeight.SemiBold, true, tok.fg_bright);
+        kt_gpu::canvas_text_vcenter(c, x + w - 10.0, y + 1.0, hdr_h, "Blue=Rev  Green=FCF", 8.5, kt_gpu::FontWeight.Medium, true, tok.fg_muted, kt_gpu::TextAlign.Right, 0.0);
 
         var kpi1: u8[>..] = [];
         kpi1.append("TTM Rev $"); kt_format::format_fixed(kpi1, ttm_rev_b, 1, false, false);
@@ -250,14 +265,18 @@ fn paint_fundamentals_or_macro_panel(
         kpi2.append("P/E "); kt_format::format_fixed(kpi2, pe_ratio, 1, false, false);
         kpi2.append("x  |  P/S "); kt_format::format_fixed(kpi2, ps_ratio, 1, false, false);
         kpi2.append("x  |  FCF Yield "); kt_format::format_fixed(kpi2, fcf_yield_pct, 2, false, false);
-        kpi2.append("%  |  Net Cash $"); kt_format::format_fixed(kpi2, net_cash_b, 1, false, true); kpi2.push('B');
+        kpi2.append("%  |  Net Cash ");
+        if net_cash_b < 0.0 { kpi2.append("-$"); kt_format::format_fixed(kpi2, abs(net_cash_b), 1, false, false); }
+        else { kpi2.append("+$"); kt_format::format_fixed(kpi2, net_cash_b, 1, false, false); }
+        kpi2.push('B');
         kt_gpu::canvas_text_vcenter(c, x + 10.0, y + hdr_h + 22.0, 18.0, kpi2[..], 9.5, kt_gpu::FontWeight.Medium, true, tok.accent_bright, kt_gpu::TextAlign.Left, w - 20.0);
 
-        // Quarterly Revenue (blue) + FCF (green) twin bars
+        // Quarterly Revenue (blue) + FCF (green) twin bars + Q-axis labels
         let qn = min(q_count, min(q_revs_m.len, q_fcfs_m.len));
         if qn > 0 {
             let gy = y + hdr_h + 44.0;
-            let gh = max(24.0, h - hdr_h - 52.0);
+            let qlbl_h: f32 = 14.0;
+            let gh = max(20.0, h - hdr_h - 48.0 - qlbl_h);
             var max_v: f64 = 1.0;
             for i in 0..qn { max_v = max(max_v, max(abs(q_revs_m[i]), abs(q_fcfs_m[i]))); }
             let slot = (w - 20.0) / qn;
@@ -268,6 +287,9 @@ fn paint_fundamentals_or_macro_panel(
                 let fh = (clamp(max(0.0, q_fcfs_m[i]) / max_v, 0.04, 1.0) as f32) * gh;
                 kt_gpu::canvas_fill_rect(c, bx, gy + gh - rh, bw, rh, kt_theme::with_alpha(tok.accent, 0.80));
                 kt_gpu::canvas_fill_rect(c, bx + bw + 2.0, gy + gh - fh, bw, fh, kt_theme::with_alpha(tok.up, 0.80));
+                var ql: u8[>..] = [];
+                ql.push('Q'); format(ql, i + 1);
+                kt_gpu::canvas_text_vcenter(c, bx, gy + gh + 1.0, qlbl_h, ql[..], 8.0, kt_gpu::FontWeight.Regular, true, tok.fg_muted, kt_gpu::TextAlign.Center, bw * 2.0 + 2.0);
             }
         }
     } else {

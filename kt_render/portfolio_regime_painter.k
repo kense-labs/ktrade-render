@@ -64,9 +64,10 @@ fn paint_portfolio_rebalancer_panel(
     kt_gpu::canvas_text_vcenter(c, x + 8.0, y + 1.0, hdr_h, lhdr[..], 9.5, kt_gpu::FontWeight.SemiBold, true, p_col, kt_gpu::TextAlign.Left, left_w - 10.0);
 
     let foot_h: f32 = 24.0;
+    let y_lbl_w: f32 = 54.0;
     let plot_x = x + 8.0;
     let plot_y = y + hdr_h + 6.0;
-    let plot_w = max(60.0, left_w - 10.0);
+    let plot_w = max(60.0, left_w - 14.0 - y_lbl_w);
     let plot_h = max(32.0, h - hdr_h - foot_h - 14.0);
 
     let n = min(rep.equity_curve.len, rep.bench_curve.len);
@@ -101,6 +102,12 @@ fn paint_portfolio_rebalancer_panel(
         sub.append("%  Fees $"); kt_format::format_fixed(sub, rep.total_fees, 2, false, false);
         sub.append("  (Green=Port / Dashed=Bench)");
         kt_gpu::canvas_text_vcenter(c, plot_x + 2.0, plot_y, 13.0, sub[..], 8.5, kt_gpu::FontWeight.Regular, true, tok.fg_muted, kt_gpu::TextAlign.Left, plot_w - 4.0);
+
+        // Y-axis max / min equity labels on right edge of equity curve
+        var hi_l: u8[>..] = []; hi_l.push('$'); kt_format::format_fixed(hi_l, hi, 0, false, false);
+        var lo_l: u8[>..] = []; lo_l.push('$'); kt_format::format_fixed(lo_l, lo, 0, false, false);
+        kt_gpu::canvas_text_vcenter(c, plot_x + plot_w + 4.0, plot_y, 13.0, hi_l[..], 8.5, kt_gpu::FontWeight.Medium, true, tok.up, kt_gpu::TextAlign.Left, y_lbl_w - 4.0);
+        kt_gpu::canvas_text_vcenter(c, plot_x + plot_w + 4.0, plot_y + plot_h - 13.0, 13.0, lo_l[..], 8.5, kt_gpu::FontWeight.Medium, true, tok.fg_muted, kt_gpu::TextAlign.Left, y_lbl_w - 4.0);
     } else {
         kt_gpu::canvas_text_vcenter(c, plot_x, plot_y, plot_h, "Portfolio rebalance curves unavailable", 10.5, kt_gpu::FontWeight.Regular, false, tok.fg_muted, kt_gpu::TextAlign.Center, plot_w);
     }
@@ -137,9 +144,9 @@ fn paint_portfolio_rebalancer_panel(
     kt_gpu::canvas_text_vcenter(c, right_x + 6.0, y + 1.0, hdr_h, rhdr[..], 9.5, kt_gpu::FontWeight.SemiBold, true, reg_col, kt_gpu::TextAlign.Left, right_w - 6.0);
 
     // ── RIGHT MIDDLE: 4-Regime Strategy Attribution Table ──
-    let strip_h: f32 = 34.0;
+    let strip_h: f32 = 38.0;
     let tbl_y = y + hdr_h + 4.0;
-    let tbl_h = max(44.0, h - hdr_h - strip_h - 10.0);
+    let tbl_h = max(44.0, h - hdr_h - strip_h - 14.0);
     let row_h = tbl_h / 5.0;
 
     let c0 = right_x + 6.0;
@@ -170,7 +177,7 @@ fn paint_portfolio_rebalancer_panel(
     }
 
     // ── RIGHT BOTTOM: Cross-Venue Carry + DeFiLlama Stablecoin M2 Strip ──
-    let sy = y + h - strip_h - 2.0;
+    let sy = y + h - strip_h - 4.0;
     kt_gpu::canvas_fill_rect(c, right_x + 2.0, sy, right_w, strip_h, tok.surface_sunken);
     kt_gpu::canvas_stroke_rect(c, right_x + 2.0, sy, right_w, strip_h, 0.8, tok.border_soft);
 
@@ -182,12 +189,12 @@ fn paint_portfolio_rebalancer_panel(
     let carry_col = if carry.signal_code == kt_analytics::CARRY_CASH_AND_CARRY { tok.up }
                     else if carry.signal_code == kt_analytics::CARRY_REVERSE_CARRY { tok.down }
                     else { tok.fg_bright };
-    kt_gpu::canvas_text_vcenter(c, right_x + 6.0, sy + 1.0, 16.0, cl1[..], 8.8, kt_gpu::FontWeight.SemiBold, true, carry_col, kt_gpu::TextAlign.Left, right_w - 10.0);
+    kt_gpu::canvas_text_vcenter(c, right_x + 6.0, sy + 2.0, 16.0, cl1[..], 8.8, kt_gpu::FontWeight.SemiBold, true, carry_col, kt_gpu::TextAlign.Left, right_w - 10.0);
 
     var cl2: u8[>..] = [];
     cl2.append("ON-CHAIN M2 ["); cl2.append(m2_src); cl2.append("]  Stable $");
     kt_format::format_fixed(cl2, m2_stable_b, 1, false, false);
     cl2.append("B  USDT "); kt_format::format_fixed(cl2, m2_usdt_pct, 1, false, false);
     cl2.append("%  DeFi TVL $"); kt_format::format_fixed(cl2, m2_tvl_b, 1, false, false); cl2.push('B');
-    kt_gpu::canvas_text_vcenter(c, right_x + 6.0, sy + 17.0, 16.0, cl2[..], 8.6, kt_gpu::FontWeight.Regular, true, tok.fg_muted, kt_gpu::TextAlign.Left, right_w - 10.0);
+    kt_gpu::canvas_text_vcenter(c, right_x + 6.0, sy + 19.0, 16.0, cl2[..], 8.8, kt_gpu::FontWeight.Medium, true, tok.fg, kt_gpu::TextAlign.Left, right_w - 10.0);
 }

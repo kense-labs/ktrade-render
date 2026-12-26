@@ -72,35 +72,39 @@ fn paint_equity_drawdown_panel(
     kt_gpu::canvas_fill_rect(c, x, y, w, h, tok.surface);
     kt_gpu::canvas_stroke_rect(c, x, y, w, h, 1.0, tok.border_soft);
 
-    // Top KPI header bar (26px)
-    let hdr_h: f32 = 26.0;
+    // Top KPI header bar (34px two-row compact telemetry -> zero clipping at 1024px..1920px)
+    let hdr_h: f32 = 34.0;
     kt_gpu::canvas_fill_rect(c, x + 1.0, y + 1.0, w - 2.0, hdr_h, tok.surface_sunken);
     kt_gpu::canvas_fill_rect(c, x, y + hdr_h, w, 1.0, tok.border_soft);
 
-    var hdr: u8[>..] = [];
-    hdr.append("Net ");
-    fmt_signed_2dp(hdr, an.net_pnl_pct, "%  |  Sharpe ");
-    fmt_plain_2dp(hdr, an.sharpe_ratio, "  |  Sortino ");
-    fmt_plain_2dp(hdr, an.sortino_ratio, "  |  MaxDD -");
-    fmt_plain_2dp(hdr, an.max_drawdown_pct, "%  |  PF ");
-    fmt_plain_2dp(hdr, an.profit_factor, "  |  SQN ");
-    fmt_plain_2dp(hdr, an.sqn, "  |  Trades ");
-    format(hdr, an.total_trades);
-    hdr.append(" (WR ");
-    fmt_plain_2dp(hdr, an.win_rate_pct, "%)  |  Fees $");
-    fmt_plain_2dp(hdr, an.total_fees, "");
+    var hdr1: u8[>..] = [];
+    hdr1.append("Net ");
+    fmt_signed_2dp(hdr1, an.net_pnl_pct, "%  |  Sh ");
+    fmt_plain_2dp(hdr1, an.sharpe_ratio, "  |  So ");
+    fmt_plain_2dp(hdr1, an.sortino_ratio, "  |  DD -");
+    fmt_plain_2dp(hdr1, an.max_drawdown_pct, "%  |  PF ");
+    fmt_plain_2dp(hdr1, an.profit_factor, "  |  SQN ");
+    fmt_plain_2dp(hdr1, an.sqn, "  |  Tr ");
+    format(hdr1, an.total_trades);
+    hdr1.append(" (WR ");
+    fmt_plain_2dp(hdr1, an.win_rate_pct, "%)");
+    let hdr_col = if an.net_pnl_pct >= 0.0 { tok.up } else { tok.down };
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 1.0, 17.0, hdr1[..], 9.8, kt_gpu::FontWeight.SemiBold, true, hdr_col, kt_gpu::TextAlign.Left, w - 20.0);
+
+    var hdr2: u8[>..] = [];
+    hdr2.append("Fees $");
+    fmt_plain_2dp(hdr2, an.total_fees, "");
     if wfo_has {
-        hdr.append("  |  WFO OOS ");
-        fmt_signed_2dp(hdr, wfo_oos_pnl, "% (Eff ");
-        fmt_plain_2dp(hdr, wfo_eff, ")");
+        hdr2.append("  |  WFO OOS ");
+        fmt_signed_2dp(hdr2, wfo_oos_pnl, "% (Eff ");
+        fmt_plain_2dp(hdr2, wfo_eff, ")");
     }
     if mc_has {
-        hdr.append("  |  MC DD95 -");
-        fmt_plain_2dp(hdr, mc_dd95, "% Ruin ");
-        fmt_plain_2dp(hdr, mc_ruin_pct, "%");
+        hdr2.append("  |  MC DD95 -");
+        fmt_plain_2dp(hdr2, mc_dd95, "%  Ruin ");
+        fmt_plain_2dp(hdr2, mc_ruin_pct, "%");
     }
-    let hdr_col = if an.net_pnl_pct >= 0.0 { tok.up } else { tok.down };
-    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 1.0, hdr_h, hdr[..], 10.5, kt_gpu::FontWeight.SemiBold, true, hdr_col, kt_gpu::TextAlign.Left, w - 20.0);
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 17.0, 16.0, hdr2[..], 9.2, kt_gpu::FontWeight.Medium, true, tok.fg_muted, kt_gpu::TextAlign.Left, w - 20.0);
 
     let n = an.equity_curve.len;
     if n < 2 {
@@ -228,12 +232,13 @@ fn paint_param_heatmap_2d(
     let gx = x + lbl_w + 4.0;
     let gy = y + hdr_h + lbl_h + 4.0;
     let gw = max(24.0, w - lbl_w - 10.0);
-    let gh = max(24.0, h - hdr_h - lbl_h - 10.0);
+    let gh = max(24.0, h - hdr_h - lbl_h - 14.0);
     let cw = gw / cols;
     let ch = gh / rows;
     let warn_col = kt_theme::col_warning();
 
-    // Column slow EMA labels
+    // Corner axis hint (Fast \ Slow) + Column slow EMA labels
+    kt_gpu::canvas_text_vcenter(c, x + 2.0, y + hdr_h + 2.0, lbl_h, "F\\S", 8.5, kt_gpu::FontWeight.SemiBold, true, tok.fg_muted, kt_gpu::TextAlign.Center, lbl_w);
     for ci in 0..cols {
         var lb: u8[>..] = [];
         if ci < grid.p2_vals.len { format(lb, grid.p2_vals[ci]); }
