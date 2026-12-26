@@ -7,5 +7,6 @@ import kt_render.gpu_backend;
 import kt_render.chart_painter;
 import kt_render.drawing_painter;
 import kt_render.orderflow_painter;
+import kt_render.analytics_painter;
 import kt_render.icons;
 import kt_render.embedded_chart;

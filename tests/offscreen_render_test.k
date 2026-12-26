@@ -91,5 +91,39 @@ fn main() {
     kt_render::paint_timeline_marks(canvas, tok, host.vp, main_pane, host.display_bars[..], marks[..]);
     kt_render::paint_microstructure_strip(canvas, tok, main_pane, deriv, true, true, true);
     kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
-    print("ktrade-render offscreen Metal GPU & Orderflow/DOM/TimelineMark test passed!\n");
+
+    // Exercise P2 GPU Analytics painters (Equity+DD, 2D Param Heatmap, Correlation Matrix)
+    var fasts: i64[>..] = [5, 9, 13];
+    var slows: i64[>..] = [18, 25, 35];
+    var grid = kt_backtest::ParamGrid2D { .. };
+    let bcfg = kt_backtest::BacktestConfig { initial_capital: 10000.0, taker_fee_bps: 5.0, slippage_bps: 3.0, .. };
+    kt_backtest::run_ema_param_grid_2d(host.display_bars[..], fasts[..], slows[..], bcfg, grid);
+    var an = kt_backtest::BacktestAnalytics { .. };
+    var lsig: f64[>..] = []; var ssig: f64[>..] = []; var xsig: f64[>..] = [];
+    kt_backtest::eval_ema_cross_signals(host.display_bars[..], 5, 18, lsig, xsig);
+    kt_backtest::run_institutional_backtest(host.display_bars[..], lsig[..], ssig[..], xsig[..], bcfg, an);
+
+    var b_eth: kt_model::OHLCV[>..] = [];
+    kt_data::generate_fixture_bars("ETHUSDT", "1h", 240, b_eth);
+    var r0: f64[>..] = []; var r1: f64[>..] = [];
+    kt_risk::compute_returns_from_bars(host.display_bars[..], r0);
+    kt_risk::compute_returns_from_bars(b_eth[..], r1);
+    var flat: f64[>..] = [];
+    for v in r0 { flat.push(v); }
+    for v in r1 { flat.push(v); }
+    var offs: i64[>..] = [0, r0.len];
+    var lens: i64[>..] = [r0.len, r1.len];
+    var wts: f64[>..] = [0.6, 0.4];
+    var pr = kt_risk::PortfolioRiskReport { .. };
+    kt_risk::compute_portfolio_risk(flat[..], offs[..], lens[..], wts[..], 0, 365.0, pr);
+    var lbls: u8[..16][2] = ["BTC", "ETH"];
+
+    kt_gpu::canvas_begin(canvas, 640.0, 360.0, 1.0, tok.bg);
+    kt_render::paint_equity_drawdown_panel(canvas, tok, 0.0, 0.0, 640.0, 180.0, an, true, 4.2, 0.82, true, 1.5, 12.4);
+    kt_render::paint_param_heatmap_2d(canvas, tok, 0.0, 180.0, 320.0, 180.0, grid);
+    kt_render::paint_correlation_matrix(canvas, tok, 320.0, 180.0, 320.0, 180.0, pr, lbls[..]);
+    kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
+    let px2 = gfx::read_pixels(host.rt);
+    assert(px2.len == 640 * 360 * 4);
+    print("ktrade-render offscreen Metal GPU & Orderflow/DOM/TimelineMark/P2 Analytics test passed!\n");
 }
