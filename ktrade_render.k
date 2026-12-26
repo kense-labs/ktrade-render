@@ -9,5 +9,6 @@ import kt_render.drawing_painter;
 import kt_render.orderflow_painter;
 import kt_render.analytics_painter;
 import kt_render.trade_overlay_painter;
+import kt_render.options_fa_painter;
 import kt_render.icons;
 import kt_render.embedded_chart;

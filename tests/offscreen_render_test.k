@@ -145,5 +145,32 @@ fn main() {
     kt_render::paint_screener_table(canvas, tok, 0.0, 180.0, 320.0, 180.0, srows[..], 0);
     kt_render::paint_journal_panel(canvas, tok, 320.0, 180.0, 320.0, 180.0, acc.journal[..], kt_exec::oms_equity_usd(acc), acc.cash_cents / 100.0, acc.margin_cents / 100.0);
     kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
-    print("ktrade-render offscreen Metal GPU & Orderflow/P2 Analytics/P3 OMS+Screener test passed!\n");
+
+    // Exercise P4 GPU Options GEX/IV Smile, Seasonality Heatmap, Stress Cards & Fundamentals/Macro
+    var cts: kt_options::OptionContract[>..] = [];
+    let exp_ms = host.display_bars[host.display_bars.len - 1].time + 30 * 86400000;
+    for si in -3..4 {
+        let sk = ref_px * (1.0 + si * 0.05);
+        cts.push(kt_options::OptionContract { strike: sk, expiry_ms: exp_ms, is_call: true,  mark_iv: 0.55 + abs(si) * 0.02, open_int: 200.0 + si * 30.0, .. });
+        cts.push(kt_options::OptionContract { strike: sk, expiry_ms: exp_ms, is_call: false, mark_iv: 0.58 + abs(si) * 0.02, open_int: 220.0 - si * 30.0, .. });
+    }
+    var surf = kt_options::OptionSurfaceSummary { .. };
+    kt_options::analyze_option_chain("BTC", ref_px, 56.0, host.display_bars[host.display_bars.len - 1].time, 0.045, cts[..], surf);
+    let sea = kt_analytics::compute_seasonality(host.display_bars[..]);
+    var stress: kt_risk::StressScenarioResult[4] = [kt_risk::StressScenarioResult { .. }; 4];
+    kt_risk::run_stress_scenarios(10000.0, 0.7, 0.3, 2.0, 4.0, 15.0, stress);
+    let arb = kt_analytics::compute_stat_arb_report(b_eth[..], host.display_bars[..]);
+    var qrevs: f64[>..] = [26000.0, 30000.0, 35000.0, 39000.0];
+    var qfcfs: f64[>..] = [12000.0, 14000.0, 16000.0, 18000.0];
+    var ycl: u8[..12][3] = ["T-Bills", "T-Notes", "T-Bonds"];
+    var ycr: f64[>..] = [4.48, 3.82, 4.16];
+    kt_render::center_viewport_on_bar(host.vp, host.display_bars.len, main_pane.data_w, 60);
+
+    kt_gpu::canvas_begin(canvas, 640.0, 360.0, 1.0, tok.bg);
+    kt_render::paint_options_gex_and_smile(canvas, tok, 0.0, 0.0, 640.0, 140.0, surf, "BSM SYNTHETIC");
+    kt_render::paint_fundamentals_or_macro_panel(canvas, tok, 0.0, 140.0, 320.0, 160.0, "NVDA", true, "SEC XBRL DEMO", 182.0, 84.0, 46.8, 52.0, 32.0, 18.0, 2.4, 28.8, 4, qrevs[..], qfcfs[..], 3, ycl[..], ycr[..], -32.0, "INVERTED", arb);
+    kt_render::paint_seasonality_grid(canvas, tok, 320.0, 140.0, 320.0, 160.0, sea);
+    kt_render::paint_stress_test_strip(canvas, tok, 0.0, 304.0, 640.0, 52.0, stress);
+    kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
+    print("ktrade-render offscreen Metal GPU & Orderflow/P2/P3/P4 Options+FA test passed!\n");
 }

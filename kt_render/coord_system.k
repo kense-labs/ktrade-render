@@ -302,6 +302,19 @@ fn fit_bars(vp: ViewportState&, bar_count: i64, data_w: f32, visible_count: i64,
     clamp_viewport(vp, bar_count, data_w);
 }
 
+// Center viewport directly on a target logical bar index (used by Click-to-Bar Trade Ledger/Journal).
+fn center_viewport_on_bar(vp: ViewportState&, bar_count: i64, data_w: f32, target_bar_idx: i64) {
+    if bar_count <= 0 || data_w <= 20.0 { return; }
+    let t = clamp(target_bar_idx, 0, bar_count - 1) as f32;
+    let half_bars = (data_w * 0.5) / max(0.5, px_per_bar(vp));
+    let ro = (t + half_bars) - ((bar_count - 1) as f32);
+    vp.right_offset = ro;
+    vp.target_right_offset = ro;
+    vp.vel_bars_per_sec = 0.0;
+    vp.animating = false;
+    clamp_viewport(vp, bar_count, data_w);
+}
+
 // Step smooth exponential animation + pan inertia (returns true if still animating)
 fn step_viewport_anim(vp: ViewportState&, bar_count: i64, data_w: f32, dt_sec: f32) -> bool {
     let dt = clamp(dt_sec, 0.001, 0.05);
