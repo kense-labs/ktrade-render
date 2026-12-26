@@ -77,34 +77,60 @@ fn paint_equity_drawdown_panel(
     kt_gpu::canvas_fill_rect(c, x + 1.0, y + 1.0, w - 2.0, hdr_h, tok.surface_sunken);
     kt_gpu::canvas_fill_rect(c, x, y + hdr_h, w, 1.0, tok.border_soft);
 
+    let narrow = w < 580.0;
     var hdr1: u8[>..] = [];
     hdr1.append("Net ");
-    fmt_signed_2dp(hdr1, an.net_pnl_pct, "%  |  Sh ");
-    fmt_plain_2dp(hdr1, an.sharpe_ratio, "  |  So ");
-    fmt_plain_2dp(hdr1, an.sortino_ratio, "  |  DD -");
-    fmt_plain_2dp(hdr1, an.max_drawdown_pct, "%  |  PF ");
-    fmt_plain_2dp(hdr1, an.profit_factor, "  |  SQN ");
-    fmt_plain_2dp(hdr1, an.sqn, "  |  Tr ");
+    fmt_signed_2dp(hdr1, an.net_pnl_pct, "% | Sh ");
+    fmt_plain_2dp(hdr1, an.sharpe_ratio, "");
+    if !narrow {
+        hdr1.append(" | So ");
+        fmt_plain_2dp(hdr1, an.sortino_ratio, "");
+    }
+    hdr1.append(" | DD -");
+    fmt_plain_2dp(hdr1, an.max_drawdown_pct, "% | PF ");
+    fmt_plain_2dp(hdr1, an.profit_factor, "");
+    if !narrow {
+        hdr1.append(" | SQN ");
+        fmt_plain_2dp(hdr1, an.sqn, "");
+    }
+    hdr1.append(" | Tr ");
     format(hdr1, an.total_trades);
-    hdr1.append(" (WR ");
+    hdr1.append(if narrow { " (" } else { " (WR " });
     fmt_plain_2dp(hdr1, an.win_rate_pct, "%)");
     let hdr_col = if an.net_pnl_pct >= 0.0 { tok.up } else { tok.down };
-    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 1.0, 17.0, hdr1[..], 9.8, kt_gpu::FontWeight.SemiBold, true, hdr_col, kt_gpu::TextAlign.Left, w - 20.0);
+    let h1_fs: f32 = if narrow { 9.0 } else { 9.5 };
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 1.0, 17.0, hdr1[..], h1_fs, kt_gpu::FontWeight.SemiBold, true, hdr_col, kt_gpu::TextAlign.Left, w - 20.0);
 
     var hdr2: u8[>..] = [];
-    hdr2.append("Fees $");
-    fmt_plain_2dp(hdr2, an.total_fees, "");
-    if wfo_has {
-        hdr2.append("  |  WFO OOS ");
-        fmt_signed_2dp(hdr2, wfo_oos_pnl, "% (Eff ");
-        fmt_plain_2dp(hdr2, wfo_eff, ")");
+    if narrow {
+        hdr2.append("So ");
+        fmt_plain_2dp(hdr2, an.sortino_ratio, " | SQN ");
+        fmt_plain_2dp(hdr2, an.sqn, "");
+        if wfo_has {
+            hdr2.append(" | WFO ");
+            fmt_signed_2dp(hdr2, wfo_oos_pnl, "%");
+        }
+        if mc_has {
+            hdr2.append(" | DD95 -");
+            fmt_plain_2dp(hdr2, mc_dd95, "% Ruin ");
+            fmt_plain_2dp(hdr2, mc_ruin_pct, "%");
+        }
+    } else {
+        hdr2.append("Fees $");
+        fmt_plain_2dp(hdr2, an.total_fees, "");
+        if wfo_has {
+            hdr2.append(" | WFO OOS ");
+            fmt_signed_2dp(hdr2, wfo_oos_pnl, "% (Eff ");
+            fmt_plain_2dp(hdr2, wfo_eff, ")");
+        }
+        if mc_has {
+            hdr2.append(" | MC DD95 -");
+            fmt_plain_2dp(hdr2, mc_dd95, "%  Ruin ");
+            fmt_plain_2dp(hdr2, mc_ruin_pct, "%");
+        }
     }
-    if mc_has {
-        hdr2.append("  |  MC DD95 -");
-        fmt_plain_2dp(hdr2, mc_dd95, "%  Ruin ");
-        fmt_plain_2dp(hdr2, mc_ruin_pct, "%");
-    }
-    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 17.0, 16.0, hdr2[..], 9.2, kt_gpu::FontWeight.Medium, true, tok.fg_muted, kt_gpu::TextAlign.Left, w - 20.0);
+    let h2_fs: f32 = if narrow { 8.6 } else { 9.0 };
+    kt_gpu::canvas_text_vcenter(c, x + 10.0, y + 17.0, 16.0, hdr2[..], h2_fs, kt_gpu::FontWeight.Medium, true, tok.fg_muted, kt_gpu::TextAlign.Left, w - 20.0);
 
     let n = an.equity_curve.len;
     if n < 2 {
