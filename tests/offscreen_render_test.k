@@ -66,5 +66,30 @@ fn main() {
     var raw: u8[>..] = [];
     let ok = os::read_file(out_path, raw);
     assert(ok && raw.len > 1000 && raw[0] == 0x89 && raw[1] == 'P' && raw[2] == 'N' && raw[3] == 'G');
-    print("ktrade-render offscreen Metal GPU & EmbeddedChartHost test passed!");
+
+    // Exercise GPU Orderflow painters (DOM Ladder, Footprint Cells, TimelineMarks, Derivatives Strip)
+    var ob = kt_orderflow::OrderBookL2 { .. };
+    let ref_px = host.display_bars[host.display_bars.len - 1].close;
+    var bids: kt_orderflow::OrderBookLevel[>..] = [
+        kt_orderflow::OrderBookLevel { price: ref_px * 0.999, qty: 14.5, orders: 4 },
+        kt_orderflow::OrderBookLevel { price: ref_px * 0.996, qty: 42.0, orders: 11 },
+    ];
+    var asks: kt_orderflow::OrderBookLevel[>..] = [
+        kt_orderflow::OrderBookLevel { price: ref_px * 1.001, qty: 8.0, orders: 2 },
+        kt_orderflow::OrderBookLevel { price: ref_px * 1.004, qty: 29.0, orders: 7 },
+    ];
+    assert(kt_orderflow::ob_apply_snapshot(ob, "BTCUSDT", 100, host.display_bars[host.display_bars.len - 1].time, bids[..], asks[..]));
+    var marks: kt_model::TimelineMark[>..] = [];
+    var mk = kt_model::TimelineMark { id: 1, time: host.display_bars[host.display_bars.len - 10].time, kind: kt_model::TimelineEventKind.Filing10Q, color: kt_theme::col_info(), .. };
+    mk.label.append("10-Q");
+    marks.push(mk);
+    let deriv = kt_model::DerivativePoint { funding_rate: 0.0001, open_interest: 50200.0, basis_bps: -1.5, .. };
+    let tok = kt_theme::tokens_for_mode(kt_theme::ThemeMode.Dark);
+    let main_pane = host.pl.panes[0].bounds;
+    kt_gpu::canvas_begin(canvas, 640.0, 360.0, 1.0, tok.bg);
+    kt_render::paint_dom_ladder(canvas, tok, main_pane, host.pl.panes[0].scale, ob);
+    kt_render::paint_timeline_marks(canvas, tok, host.vp, main_pane, host.display_bars[..], marks[..]);
+    kt_render::paint_microstructure_strip(canvas, tok, main_pane, deriv, true, true, true);
+    kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
+    print("ktrade-render offscreen Metal GPU & Orderflow/DOM/TimelineMark test passed!\n");
 }

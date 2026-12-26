@@ -185,6 +185,9 @@ fn parse_price_style(s: const u8[:]) -> kt_model::PriceStyle {
     if s == "area" { return kt_model::PriceStyle.Area; }
     if s == "bars" { return kt_model::PriceStyle.Bars; }
     if s == "hollow" { return kt_model::PriceStyle.HollowCandles; }
+    if s == "renko" { return kt_model::PriceStyle.Renko; }
+    if s == "range" || s == "range_bars" { return kt_model::PriceStyle.RangeBars; }
+    if s == "volume" || s == "volume_bars" { return kt_model::PriceStyle.VolumeBars; }
     kt_model::PriceStyle.Candles
 }
 

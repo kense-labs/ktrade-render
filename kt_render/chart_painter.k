@@ -383,7 +383,7 @@ fn paint_price_series(
     let bw = kt_styles::candle_body_width(spacing);
     let n = bars.len;
 
-    let is_candles = match style { Candles => true, HeikinAshi => true, HollowCandles => true, _ => false };
+    let is_candles = match style { Candles => true, HeikinAshi => true, HollowCandles => true, Renko => true, RangeBars => true, VolumeBars => true, _ => false };
     let is_line_like = match style { Line => true, LineMarkers => true, StepLine => true, Area => true, _ => false };
     if is_candles {
         if spacing < 1.0 {
