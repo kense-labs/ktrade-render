@@ -307,7 +307,7 @@ fn center_viewport_on_bar(vp: ViewportState&, bar_count: i64, data_w: f32, targe
     if bar_count <= 0 || data_w <= 20.0 { return; }
     let t = clamp(target_bar_idx, 0, bar_count - 1) as f32;
     let half_bars = (data_w * 0.5) / max(0.5, px_per_bar(vp));
-    let ro = (t + half_bars) - ((bar_count - 1) as f32);
+    let ro = (t + half_bars) - (bar_count - 1);
     vp.right_offset = ro;
     vp.target_right_offset = ro;
     vp.vel_bars_per_sec = 0.0;
