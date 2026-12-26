@@ -125,5 +125,25 @@ fn main() {
     kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
     let px2 = gfx::read_pixels(host.rt);
     assert(px2.len == 640 * 360 * 4);
-    print("ktrade-render offscreen Metal GPU & Orderflow/DOM/TimelineMark/P2 Analytics test passed!\n");
+
+    // Exercise P3 GPU Paper/Replay Trade Overlays, Click-DOM Hit, Screener Table & Journal Panel
+    var acc = kt_exec::PaperAccount { .. };
+    kt_exec::oms_reset_account(acc, 10000.0);
+    let p_oid = kt_exec::oms_submit_bracket_sized(acc, "BTCUSDT", "1h", true, ref_px, ref_px * 0.99, ref_px * 1.01, 10, host.display_bars[host.display_bars.len - 1].time);
+    assert(p_oid > 0);
+    var ol_hits: kt_render::OrderLineHit[>..] = [];
+    var srows: kt_screen::ScanResultRow[>..] = [];
+    let srow, sok = kt_screen::scan_symbol_bars("BTCUSDT", "1h", host.display_bars[..], 0.0001, kt_screen::ScanFilter { .. });
+    assert(sok);
+    srows.push(srow);
+    let dpx, _, dhit = kt_render::dom_hit_price_at_y(main_pane, host.pl.panes[0].scale, ob, main_pane.x + main_pane.data_w - 20.0, main_pane.y + main_pane.h * 0.5);
+    assert(dhit && dpx > 0.0);
+
+    kt_gpu::canvas_begin(canvas, 640.0, 360.0, 1.0, tok.bg);
+    kt_render::paint_position_and_order_lines(canvas, tok, main_pane, host.pl.panes[0].scale, "BTCUSDT", acc.positions[..], acc.orders[..], ref_px, 2, ol_hits);
+    assert(ol_hits.len == 2); // SL & TP order lines registered
+    kt_render::paint_screener_table(canvas, tok, 0.0, 180.0, 320.0, 180.0, srows[..], 0);
+    kt_render::paint_journal_panel(canvas, tok, 320.0, 180.0, 320.0, 180.0, acc.journal[..], kt_exec::oms_equity_usd(acc), acc.cash_cents / 100.0, acc.margin_cents / 100.0);
+    kt_gpu::gpu_render_to(renderer, canvas, host.rt, 640, 360);
+    print("ktrade-render offscreen Metal GPU & Orderflow/P2 Analytics/P3 OMS+Screener test passed!\n");
 }

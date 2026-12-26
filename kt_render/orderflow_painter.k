@@ -81,6 +81,27 @@ fn paint_dom_ladder(
     kt_gpu::canvas_text_vcenter(c, rx + 4.0, pane.y, 17.0, hdr[..], 9.5, kt_gpu::FontWeight.SemiBold, true, hcol, kt_gpu::TextAlign.Center, ladder_w - 8.0);
 }
 
+// Hit-test Click-to-Trade DOM rail: returns (price, is_bid, hit).
+fn dom_hit_price_at_y(
+    pane: PaneRect,
+    scale: const PriceScale&,
+    ob: const kt_orderflow::OrderBookL2&,
+    mx: f32,
+    my: f32,
+    ladder_w: f32 = 84.0,
+) -> f64, bool, bool {
+    if !ob.synced || pane.data_w < ladder_w + 120.0 { return 0.0, true, false; }
+    let rx = pane.x + pane.data_w - ladder_w;
+    if mx < rx || mx > rx + ladder_w || my < pane.y + 18.0 || my > pane.y + pane.h - 14.0 {
+        return 0.0, true, false;
+    }
+    let clicked_px = y_to_price(my, scale, pane.y, pane.h);
+    if !is_finite(clicked_px) || clicked_px <= 0.0 { return 0.0, true, false; }
+    let mid = kt_orderflow::ob_weighted_mid(ob);
+    let is_bid = if mid > 0.0 { clicked_px <= mid } else { true };
+    return clicked_px, is_bid, true;
+}
+
 // LOD-aware Bid x Ask Footprint / Cluster cell painter.
 // Automatically skips cell text when bar spacing < 28px to preserve <= 0.50ms 10k-bar budgets.
 fn paint_footprint_cells(
